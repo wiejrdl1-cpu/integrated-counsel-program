@@ -352,7 +352,7 @@ class App:
     def __init__(self, root):
         self.root = root
         self.return_to_launcher = False
-        self.root.title('통합조사 상담 프로그램 v1 - 2팀(차상위, 기초연금 등)')
+        self.root.title('통합조사 상담 프로그램 v1.0.1 - 2팀(차상위, 기초연금 등)')
         self.root.geometry('1720x940')
         self.root.minsize(1360, 720)
         self.app_font_size = 10
@@ -2452,7 +2452,10 @@ class App:
         return '\n'.join(lines)
 
     def is_basic_pension_excluded_income(self, item_name):
-        text = str(item_name)
+        text = self.clean(item_name)
+        # 항목명 끝의 '(기초연금)'은 적용 보장을 뜻하며, 기초연금 급여 자체가 아닙니다.
+        if text.startswith('무료임차료'):
+            return False
         return any(x in text for x in ['일용근로', '일용소득', '실업급여', '기초연금'])
 
     def build_text(self):

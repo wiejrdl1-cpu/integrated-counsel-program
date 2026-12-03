@@ -40,7 +40,7 @@ class RaisedButton(_NativeButton):
 tk.Button = RaisedButton
 ttk.Button = RaisedButton
 
-APP_TITLE = '통합조사 상담 프로그램 v1 - 1팀(국기초)'
+APP_TITLE = '통합조사 상담 프로그램 v1.0.1 - 1팀(국기초)'
 SERVICE_OPTIONS = ['생계급여', '의료급여', '주거급여', '교육급여', '청년주거급여 분리지급']
 EXISTING_BENEFIT_OPTIONS = ['생계급여', '의료급여', '주거급여', '교육급여']
 HOUSEHOLD_TYPES = ['단독가구', '부부가구', '부부+자녀가구', '한부모가구', '조손가구', '기타가구', '직접입력']

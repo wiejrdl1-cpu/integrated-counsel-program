@@ -29,7 +29,7 @@ tk.Button = RaisedButton
 ttk.Button = RaisedButton
 
 
-APP_TITLE = "통합조사 상담 프로그램 v1"
+APP_TITLE = "통합조사 상담 프로그램 v1.0.1"
 CONFIG_DIR = Path.home() / ".integrated_investigation_launcher"
 RECENT_FILE = CONFIG_DIR / "recent_team.json"
 
