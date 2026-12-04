@@ -38,9 +38,10 @@ jobs:
           team2 = Team2(root)
           root.update()
           canvas = team2.input_root.master
+          print(f'Screen {root.winfo_screenwidth()}x{root.winfo_screenheight()}, window {root.winfo_width()}, input viewport {canvas.winfo_width()}, requested {team2.input_root.winfo_reqwidth()}')
           for widget in (team2.cb_house, team2.e_house_direct):
               assert widget.winfo_ismapped()
-              assert widget.winfo_rootx() + widget.winfo_width() <= canvas.winfo_rootx() + canvas.winfo_width()
+              assert widget.winfo_rootx() + widget.winfo_width() <= canvas.winfo_rootx() + canvas.winfo_width(), (widget, widget.winfo_rootx(), widget.winfo_width(), canvas.winfo_rootx(), canvas.winfo_width())
           assert team2.hf.cget("text") == "주거 정보"
           assert team2.e_asset_date.master.cget("text") == "금융재산 조회기준일"
           root.destroy()
@@ -55,10 +56,37 @@ jobs:
             Get-Content build_log.txt
             throw "Windows executable was not built"
           }
-          Compress-Archive -LiteralPath $directory -DestinationPath integrated-counsel-program-windows.zip
+          $process = Start-Process -FilePath "$directory/integrated_counsel_program_v1.exe" -PassThru
+          try {
+            Start-Sleep -Seconds 5
+            if ($process.HasExited) { throw "The packaged program closed during startup" }
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id }
+          }
+          Compress-Archive -LiteralPath $directory -DestinationPath integrated_counsel_program_v1.0.2_windows.zip
       - uses: actions/upload-artifact@v4
         with:
           name: integrated-counsel-program-windows
-          path: integrated-counsel-program-windows.zip
+          path: integrated_counsel_program_v1.0.2_windows.zip
           if-no-files-found: error
           compression-level: 0
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: integrated-counsel-program-windows
+      - name: Publish the Windows ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          unzip -t integrated_counsel_program_v1.0.2_windows.zip > /dev/null
+          wc -c integrated_counsel_program_v1.0.2_windows.zip
+          sha256sum integrated_counsel_program_v1.0.2_windows.zip
+          gh release create v1.0.2 integrated_counsel_program_v1.0.2_windows.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "통합조사 상담 프로그램 v1.0.2" \
+            --notes "2팀 첫 화면의 가구유형 입력란과 소제목을 정리하고, 1팀 배경과 두 팀 버튼의 색상 및 테두리를 개선했습니다. Windows에서 ZIP 전체를 풀고 폴더 안의 실행 파일을 실행하세요."

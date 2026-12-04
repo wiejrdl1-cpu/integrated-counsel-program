@@ -331,7 +331,7 @@ class App:
     def __init__(self, root):
         self.root = root
         self.return_to_launcher = False
-        self.root.title('통합조사 상담 프로그램 v1.0.1 - 2팀(차상위, 기초연금 등)')
+        self.root.title('통합조사 상담 프로그램 v1.0.2 - 2팀(차상위, 기초연금 등)')
         window_width = min(1720, root.winfo_screenwidth() - 60)
         window_height = min(940, root.winfo_screenheight() - 90)
         root.geometry(f'{window_width}x{window_height}')
@@ -579,9 +579,11 @@ class App:
         FormButton(bf, text='입력내용 초기화', command=self.confirm_reset).pack(side='left', padx=4)
         FormButton(bf, text='초기화 되돌리기', command=self.undo_reset).pack(side='left', padx=4)
         FormButton(bf, text='최근 입력 10건', command=self.show_recent_inputs).pack(side='left', padx=4)
-        ttk.Label(bf, text='글자 크기').pack(side='left', padx=(18, 4))
+        font_controls = ttk.Frame(self.input_root, padding=(12, 0, 12, 4))
+        font_controls.pack(fill='x')
+        ttk.Label(font_controls, text='글자 크기').pack(side='left', padx=4)
         self.font_size_var = tk.StringVar(value='10')
-        self.cb_font_size = ttk.Combobox(bf, state='readonly', width=5, values=['9', '10', '11', '12', '13', '14', '16', '18'], textvariable=self.font_size_var)
+        self.cb_font_size = ttk.Combobox(font_controls, state='readonly', width=5, values=['9', '10', '11', '12', '13', '14', '16', '18'], textvariable=self.font_size_var)
         self.cb_font_size.pack(side='left', padx=4)
         self.cb_font_size.bind('<<ComboboxSelected>>', self.change_text_font_size)
 
@@ -668,11 +670,17 @@ class App:
         self.root.protocol('WM_DELETE_WINDOW', self.on_close)
 
         style_plain_widgets(self.root)
-        root.update_idletasks()
-        pane_width = main_pane.winfo_width()
-        input_width = self.input_root.winfo_reqwidth() + left_scroll.winfo_reqwidth()
-        # 입력칸의 실제 폭을 확보하고 오른쪽 미리보기 공간도 남깁니다.
-        main_pane.sashpos(0, min(max(input_width, pane_width // 2), pane_width - 340))
+
+        def fit_initial_input():
+            pane_width = main_pane.winfo_width()
+            input_width = self.input_root.winfo_reqwidth() + left_scroll.winfo_reqwidth()
+            # 일반 화면에서는 미리보기 폭을, 작은 화면에서는 입력란 전체를 우선 확보합니다.
+            preview_width = 340 if pane_width >= input_width + 340 else 180
+            main_pane.sashpos(0, min(max(input_width, pane_width // 2), max(1, pane_width - preview_width)))
+            main_pane.unbind('<Map>', first_map_binding)
+
+        first_map_binding = main_pane.bind('<Map>', lambda _event: root.after_idle(fit_initial_input), add='+')
+
 
 
 
