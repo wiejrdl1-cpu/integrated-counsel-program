@@ -28,7 +28,31 @@ PALETTE = {
 }
 
 
-def apply_pastel_theme(root, font_size=10):
+class FormButton(tk.Button):
+    border_width = 1
+
+    def __init__(self, master, **kwargs):
+        super().__init__(
+            master,
+            background=PALETTE['strong'],
+            foreground='#FFFFFF',
+            activebackground=PALETTE['strong_active'],
+            activeforeground='#FFFFFF',
+            disabledforeground=PALETTE['lavender'],
+            highlightbackground=PALETTE['border'],
+            highlightcolor=PALETTE['primary'],
+            highlightthickness=1,
+            relief='solid',
+            borderwidth=self.border_width,
+            font=('Malgun Gothic', 10, 'bold'),
+            padx=12,
+            pady=7,
+            cursor='hand2',
+            **kwargs,
+        )
+
+
+def apply_pastel_theme(root, font_size=10, *, panel_background=PALETTE['surface']):
     """Windows에서도 색상이 일관되도록 clam 기반 파스텔 테마를 적용합니다."""
     root.configure(background=PALETTE['window'])
     root.option_add('*Font', ('Malgun Gothic', int(font_size)))
@@ -44,29 +68,20 @@ def apply_pastel_theme(root, font_size=10):
         pass
 
     base_font = ('Malgun Gothic', int(font_size))
-    style.configure('.', font=base_font, background=PALETTE['surface'], foreground=PALETTE['text'])
+    style.configure('.', font=base_font, background=panel_background, foreground=PALETTE['text'])
     style.configure('Window.TFrame', background=PALETTE['window'])
     style.configure('Card.TFrame', background=PALETTE['surface'])
-    style.configure('TFrame', background=PALETTE['surface'])
-    style.configure('TLabel', background=PALETTE['surface'], foreground=PALETTE['text'], padding=(0, 2))
-    style.configure('Muted.TLabel', background=PALETTE['surface'], foreground=PALETTE['muted'])
-    style.configure('TCheckbutton', background=PALETTE['surface'], foreground=PALETTE['text'], padding=(2, 3), indicatorbackground=PALETTE['entry'])
+    style.configure('TFrame', background=panel_background)
+    style.configure('TLabel', background=panel_background, foreground=PALETTE['text'], padding=(0, 2))
+    style.configure('Muted.TLabel', background=panel_background, foreground=PALETTE['muted'])
+    style.configure('TCheckbutton', background=panel_background, foreground=PALETTE['text'], padding=(2, 3), indicatorbackground=PALETTE['entry'])
     style.map('TCheckbutton', background=[('active', PALETTE['mint'])], indicatorbackground=[('selected', PALETTE['strong'])])
-    style.configure('TRadiobutton', background=PALETTE['surface'], foreground=PALETTE['text'])
-    style.configure('TLabelframe', background=PALETTE['surface'], bordercolor=PALETTE['border'], borderwidth=1, relief='solid')
-    style.configure('TLabelframe.Label', background=PALETTE['mint'], foreground=PALETTE['primary'], font=('Malgun Gothic', int(font_size), 'bold'), padding=(8, 4))
-    style.configure('Card.TLabelframe', background=PALETTE['surface'], bordercolor=PALETTE['border'], borderwidth=1, relief='solid')
-    style.configure('Card.TLabelframe.Label', background=PALETTE['mint'], foreground=PALETTE['primary'], font=('Malgun Gothic', int(font_size), 'bold'), padding=(8, 4))
-
-    tones = {
-        'Blue': PALETTE['blue'],
-        'Mint': PALETTE['mint'],
-        'Lavender': PALETTE['lavender'],
-        'Peach': PALETTE['peach'],
-    }
-    for name, color in tones.items():
-        style.configure(f'{name}.TLabelframe', background=PALETTE['surface'], bordercolor=PALETTE['border'], borderwidth=1, relief='solid')
-        style.configure(f'{name}.TLabelframe.Label', background=color, foreground=PALETTE['primary'], font=('Malgun Gothic', int(font_size), 'bold'), padding=(8, 4))
+    style.configure('TRadiobutton', background=panel_background, foreground=PALETTE['text'])
+    style.configure('TLabelframe', background=panel_background, bordercolor=PALETTE['border'], borderwidth=1, relief='solid')
+    heading_font = ('Malgun Gothic', int(font_size), 'bold')
+    style.configure('TLabelframe.Label', background=PALETTE['window'], foreground=PALETTE['primary'], font=heading_font, padding=(8, 4))
+    for name in ('Card', 'Blue', 'Mint', 'Lavender', 'Peach'):
+        style.configure(f'{name}.TLabelframe.Label', background=PALETTE['window'], foreground=PALETTE['primary'], font=heading_font, padding=(8, 4))
 
     style.configure('TEntry', fieldbackground=PALETTE['entry'], foreground=PALETTE['text'], bordercolor=PALETTE['border'], lightcolor=PALETTE['border'], darkcolor=PALETTE['border'], padding=(7, 5))
     style.map(

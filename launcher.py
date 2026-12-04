@@ -1,15 +1,12 @@
 import json
 import tkinter as tk
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 
 from pastel_theme import PALETTE, apply_button_palette, apply_pastel_theme
 
 
-_NativeButton = tk.Button
-
-
-class RaisedButton(_NativeButton):
+class RaisedButton(tk.Button):
     """샘플 UI와 같은 얇은 테두리의 평면형 버튼입니다."""
     def __init__(self, master=None, **kwargs):
         kwargs.pop("style", None)
@@ -22,11 +19,6 @@ class RaisedButton(_NativeButton):
         kwargs.setdefault("cursor", "hand2")
         apply_button_palette(kwargs)
         super().__init__(master, **kwargs)
-
-
-# 기존 ttk.Button과 tk.Button 호출도 모두 같은 모양으로 표시합니다.
-tk.Button = RaisedButton
-ttk.Button = RaisedButton
 
 
 APP_TITLE = "통합조사 상담 프로그램 v1.0.1"
@@ -94,13 +86,13 @@ class Launcher:
         recent = load_recent_team()
         recent_text = {"team1": "1팀(국기초)", "team2": "2팀(차상위, 기초연금 등)"}.get(recent, "선택 기록 없음")
         tk.Label(footer, text=f"최근 사용: {recent_text}", background=PALETTE['window'], foreground=PALETTE['muted'], font=("Malgun Gothic", 10)).pack(side="left")
-        ttk.Button(footer, text="프로그램 종료", style="Exit.TButton", command=self.root.destroy).pack(side="right")
+        RaisedButton(footer, text="프로그램 종료", style="Exit.TButton", command=self.root.destroy).pack(side="right")
 
     def add_team_card(self, parent, column, title, team, color):
         card = tk.Frame(parent, padx=24, pady=22, background=color, highlightbackground=PALETTE['border'], highlightthickness=1)
         card.grid(row=0, column=column, sticky="nsew", padx=(0, 8) if column == 0 else (8, 0))
         tk.Label(card, text=title, background=PALETTE['mint'], foreground=PALETTE['primary'], font=("Malgun Gothic", 14, "bold"), anchor="center", pady=10).pack(fill='x', pady=(0, 20))
-        ttk.Button(
+        RaisedButton(
             card,
             text="사용하기",
             style="Use.TButton",
