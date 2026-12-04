@@ -1,0 +1,64 @@
+name: Build Windows download for OfficeMate
+on:
+  push:
+    branches: [build/officemate-windows]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Check the Windows forms
+        shell: pwsh
+        run: |
+          @'
+          import tkinter as tk
+          from tkinter import ttk
+          import launcher
+          from team1_app import App as Team1, Team1Button
+          from team2_app import App as Team2
+
+          root = tk.Tk()
+          team1 = Team1(root)
+          root.update_idletasks()
+          assert ttk.Style(root).lookup("Card.TLabelframe", "background") == "#F1F7F2"
+          assert Team1Button(root, text="확인").cget("borderwidth") == 2
+          root.destroy()
+
+          root = tk.Tk()
+          team2 = Team2(root)
+          root.update()
+          canvas = team2.input_root.master
+          for widget in (team2.cb_house, team2.e_house_direct):
+              assert widget.winfo_ismapped()
+              assert widget.winfo_rootx() + widget.winfo_width() <= canvas.winfo_rootx() + canvas.winfo_width()
+          assert team2.hf.cget("text") == "주거 정보"
+          assert team2.e_asset_date.master.cget("text") == "금융재산 조회기준일"
+          root.destroy()
+          '@ | Set-Content -Path windows-smoke.py -Encoding utf8
+          python windows-smoke.py
+      - name: Build and zip the Windows app
+        shell: pwsh
+        run: |
+          cmd /d /c 'BUILD_EXE.bat < nul'
+          $directory = 'dist/integrated_counsel_program_v1'
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path "$directory/integrated_counsel_program_v1.exe")) {
+            Get-Content build_log.txt
+            throw "Windows executable was not built"
+          }
+          Compress-Archive -LiteralPath $directory -DestinationPath integrated-counsel-program-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-counsel-program-windows
+          path: integrated-counsel-program-windows.zip
+          if-no-files-found: error
+          compression-level: 0
