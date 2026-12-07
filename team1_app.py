@@ -11,7 +11,7 @@ from tkinter import ttk, filedialog, messagebox
 
 from openpyxl import load_workbook
 
-from pastel_theme import PALETTE, apply_button_palette, apply_pastel_theme, style_plain_widgets
+from pastel_theme import PALETTE, FormButton, apply_pastel_theme, style_plain_widgets
 
 try:
     import msoffcrypto
@@ -19,28 +19,11 @@ except Exception:
     msoffcrypto = None
 
 
-_NativeButton = tk.Button
+class Team1Button(FormButton):
+    border_width = 2
 
 
-class RaisedButton(_NativeButton):
-    """샘플 UI와 같은 얇은 테두리의 평면형 공통 버튼입니다."""
-    def __init__(self, master=None, **kwargs):
-        kwargs.pop('style', None)
-        kwargs['relief'] = 'solid'
-        kwargs['bd'] = 1
-        kwargs['highlightthickness'] = 1
-        kwargs.setdefault('font', ('Malgun Gothic', 10, 'bold'))
-        kwargs.setdefault('padx', 12)
-        kwargs.setdefault('pady', 7)
-        kwargs.setdefault('cursor', 'hand2')
-        apply_button_palette(kwargs)
-        super().__init__(master, **kwargs)
-
-
-tk.Button = RaisedButton
-ttk.Button = RaisedButton
-
-APP_TITLE = '통합조사 상담 프로그램 v1.0.1 - 1팀(국기초)'
+APP_TITLE = '통합조사 상담 프로그램 v1.0.2 - 1팀(국기초)'
 SERVICE_OPTIONS = ['생계급여', '의료급여', '주거급여', '교육급여', '청년주거급여 분리지급']
 EXISTING_BENEFIT_OPTIONS = ['생계급여', '의료급여', '주거급여', '교육급여']
 HOUSEHOLD_TYPES = ['단독가구', '부부가구', '부부+자녀가구', '한부모가구', '조손가구', '기타가구', '직접입력']
@@ -321,7 +304,7 @@ class PersonRow:
         self.e_relation.grid(row=0, column=3, padx=3, pady=3)
         self.lbl_person = ttk.Label(self.frame, text='선택된 파일 없음', width=24, anchor='w')
         self.lbl_person.grid(row=0, column=4, padx=4, pady=3, sticky='w')
-        ttk.Button(self.frame, text='엑셀 선택', command=self.pick_file).grid(row=0, column=5, padx=4, pady=3)
+        Team1Button(self.frame, text='엑셀 선택', command=self.pick_file).grid(row=0, column=5, padx=4, pady=3)
         self.work_var = tk.StringVar(value='')
         self.work_yes = tk.BooleanVar(value=False)
         self.work_no = tk.BooleanVar(value=False)
@@ -329,7 +312,7 @@ class PersonRow:
         work_box.grid(row=0, column=6, padx=(12, 4), pady=2, sticky='w')
         ttk.Checkbutton(work_box, text='있음', variable=self.work_yes, command=lambda: self.set_work('있음')).pack(side='left', padx=(0, 4))
         ttk.Checkbutton(work_box, text='없음', variable=self.work_no, command=lambda: self.set_work('없음')).pack(side='left')
-        ttk.Button(self.frame, text='삭제', command=lambda: app.remove_person_row(self)).grid(row=0, column=7, padx=4, pady=3)
+        Team1Button(self.frame, text='삭제', command=lambda: app.remove_person_row(self)).grid(row=0, column=7, padx=4, pady=3)
 
         # 첨부 엑셀에 없는 공제는 파일 영역 아래의 별도 '소득공제' 카드에서
         # 가구원별로 입력합니다. 저장 데이터 키는 기존과 동일하게 유지합니다.
@@ -428,8 +411,8 @@ class SupporterRow:
         self.ability_status = tk.StringVar(value='미입력')
         self.lbl_ability = ttk.Label(self.frame, textvariable=self.ability_status, width=10, anchor='center')
         self.lbl_ability.grid(row=0, column=4, padx=2, pady=1)
-        ttk.Button(self.frame, text='부양능력 입력', command=self.open_ability_popup).grid(row=0, column=5, padx=2, pady=1)
-        ttk.Button(self.frame, text='삭제', command=lambda: app.remove_supporter_row(self)).grid(row=0, column=6, padx=2, pady=1)
+        Team1Button(self.frame, text='부양능력 입력', command=self.open_ability_popup).grid(row=0, column=5, padx=2, pady=1)
+        Team1Button(self.frame, text='삭제', command=lambda: app.remove_supporter_row(self)).grid(row=0, column=6, padx=2, pady=1)
 
     def format_birth(self, event=None):
         digits = only_digits(self.e_birth.get())[:6]
@@ -477,15 +460,15 @@ class SupporterRow:
             win.destroy()
         btns = ttk.Frame(pad)
         btns.grid(row=r, column=0, columnspan=2, sticky='e', pady=(12, 0))
-        ttk.Button(btns, text='저장', command=save).pack(side='left', padx=4)
-        ttk.Button(btns, text='취소', command=win.destroy).pack(side='left', padx=4)
+        Team1Button(btns, text='저장', command=save).pack(side='left', padx=4)
+        Team1Button(btns, text='취소', command=win.destroy).pack(side='left', padx=4)
 
     def set_enabled(self, enabled: bool):
         state = 'normal' if enabled else 'disabled'
         for w in [self.e_relation, self.e_name, self.e_birth]:
             w.config(state=state)
         for child in self.frame.winfo_children():
-            if isinstance(child, ttk.Button):
+            if isinstance(child, Team1Button):
                 child.config(state=state)
 
     def values(self) -> dict:
@@ -536,7 +519,7 @@ class App:
         self._live_job = None
         self._last_preview_text = ''
         self._invalid_widgets = []
-        apply_pastel_theme(self.root, self.app_font_size)
+        apply_pastel_theme(self.root, self.app_font_size, panel_background=PALETTE['window'])
         self.setup_fonts(self.app_font_size)
 
         # 좌우 분할 화면: 왼쪽은 입력영역, 오른쪽은 상담내역 출력창입니다.
@@ -596,9 +579,8 @@ class App:
 
         nav_frame = ttk.Frame(self.input_root, padding=(12, 10, 12, 4), style='Window.TFrame')
         nav_frame.pack(fill='x')
-        ttk.Button(nav_frame, text='← 뒤로가기', command=self.go_back_to_launcher).pack(side='left')
-        tk.Button(nav_frame, text='복지대상자 선정기준표 보기', command=self.open_selection_standard_pdf,
-                  fg='#b00000', font=('Malgun Gothic', self.app_font_size, 'bold')).pack(side='left', padx=(8, 0))
+        Team1Button(nav_frame, text='← 뒤로가기', command=self.go_back_to_launcher).pack(side='left')
+        Team1Button(nav_frame, text='복지대상자 선정기준표 보기', command=self.open_selection_standard_pdf).pack(side='left', padx=(8, 0))
 
         top = ttk.LabelFrame(self.input_root, text='신청 정보', padding=12, style='Card.TLabelframe')
         top.pack(fill='x', padx=12, pady=(4, 8))
@@ -649,7 +631,7 @@ class App:
         self.supporter_area.pack(fill='x')
         sf_btn = ttk.Frame(self.supporter_outer)
         sf_btn.pack(fill='x', pady=(4,0))
-        ttk.Button(sf_btn, text='부양의무자 추가', command=self.add_supporter_row).pack(side='left', padx=4)
+        Team1Button(sf_btn, text='부양의무자 추가', command=self.add_supporter_row).pack(side='left', padx=4)
         self.add_supporter_row()
 
         self.house_frame = ttk.LabelFrame(self.input_root, text='주거 정보', padding=10, style='Mint.TLabelframe')
@@ -682,14 +664,14 @@ class App:
         saved_pwd = self.load_json(PASSWORD_FILE).get('password', '')
         if saved_pwd:
             self.e_file_password.insert(0, saved_pwd)
-        ttk.Button(pwf, text='비밀번호 저장', command=self.save_excel_password).pack(side='left', padx=4)
-        ttk.Button(pwf, text='비밀번호 초기화', command=self.clear_excel_password).pack(side='left', padx=4)
+        Team1Button(pwf, text='비밀번호 저장', command=self.save_excel_password).pack(side='left', padx=4)
+        Team1Button(pwf, text='비밀번호 초기화', command=self.clear_excel_password).pack(side='left', padx=4)
         self.file_area = ttk.Frame(fw)
         self.file_area.pack(fill='x')
         fb = ttk.Frame(fw)
         fb.pack(fill='x', pady=(8, 0))
-        ttk.Button(fb, text='가구원 추가', command=self.add_person_row).pack(side='left', padx=4)
-        tk.Button(fb, text='첨부 파일 반영하기', command=self.reload_person_files, fg='black', font=('Malgun Gothic', self.app_font_size, 'bold')).pack(side='left', padx=4)
+        Team1Button(fb, text='가구원 추가', command=self.add_person_row).pack(side='left', padx=4)
+        Team1Button(fb, text='첨부 파일 반영하기', command=self.reload_person_files).pack(side='left', padx=4)
 
         self.income_frame = ttk.LabelFrame(self.input_root, text='소득인정액', padding=10, style='Blue.TLabelframe')
         self.income_frame.pack(fill='x', padx=12, pady=(0, 8))
@@ -713,14 +695,14 @@ class App:
         saved_asset = self.load_json(ASSET_DATE_FILE).get('asset_date', '')
         if saved_asset:
             self.e_asset_date.insert(0, saved_asset)
-        ttk.Button(asset_df, text='조회기준일 저장', command=self.save_asset_date).pack(side='left', padx=4)
-        ttk.Button(asset_df, text='조회기준일 초기화', command=self.clear_asset_date).pack(side='left', padx=4)
+        Team1Button(asset_df, text='조회기준일 저장', command=self.save_asset_date).pack(side='left', padx=4)
+        Team1Button(asset_df, text='조회기준일 초기화', command=self.clear_asset_date).pack(side='left', padx=4)
 
         bf = ttk.Frame(self.input_root, padding=12)
         bf.pack(fill='x')
-        tk.Button(bf, text='상담내역 저장', command=self.copy_clipboard, fg='black', font=('Malgun Gothic', self.app_font_size, 'bold')).pack(side='left', padx=4)
-        tk.Button(bf, text='입력내용 초기화', command=self.reset_all, fg='#b00000', font=('Malgun Gothic', self.app_font_size, 'bold')).pack(side='left', padx=4)
-        ttk.Button(bf, text='초기화 되돌리기', command=self.undo_reset).pack(side='left', padx=4)
+        Team1Button(bf, text='상담내역 저장', command=self.copy_clipboard).pack(side='left', padx=4)
+        Team1Button(bf, text='입력내용 초기화', command=self.reset_all).pack(side='left', padx=4)
+        Team1Button(bf, text='초기화 되돌리기', command=self.undo_reset).pack(side='left', padx=4)
         ttk.Label(bf, text='글자 크기').pack(side='left', padx=(18, 4))
         self.font_size_var = tk.StringVar(value='10')
         cb_font = ttk.Combobox(bf, state='readonly', width=5, values=['9', '10', '11', '12', '13', '14', '16', '18'], textvariable=self.font_size_var)
@@ -761,7 +743,7 @@ class App:
             foreground=PALETTE['primary'],
             background=PALETTE['window'],
         ).pack(side='left', padx=(4, 0))
-        ttk.Button(right_top, text='최근 입력 10건', command=self.show_recent_cases).pack(side='right', padx=4)
+        Team1Button(right_top, text='최근 입력 10건', command=self.show_recent_cases).pack(side='right', padx=4)
         self.char_count_var = tk.StringVar(value='0자')
         ttk.Label(right_top, textvariable=self.char_count_var).pack(side='right', padx=8)
 
@@ -1420,7 +1402,7 @@ class App:
             sel = lb.curselection()
             if not sel: return
             self.restore_state(cases[sel[0]].get('state', {})); self.update_checklist_and_required_styles(); win.destroy()
-        ttk.Button(frame, text='선택한 내역 불러오기', command=load_selected).pack(pady=(8,0))
+        Team1Button(frame, text='선택한 내역 불러오기', command=load_selected).pack(pady=(8,0))
         lb.bind('<Double-Button-1>', lambda e: load_selected())
 
     def copy_clipboard(self):
