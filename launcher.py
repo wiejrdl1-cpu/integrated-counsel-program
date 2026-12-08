@@ -21,7 +21,7 @@ class RaisedButton(tk.Button):
         super().__init__(master, **kwargs)
 
 
-APP_TITLE = "통합조사 상담 프로그램 v1.0.2"
+APP_TITLE = "통합조사 상담 프로그램 v1.0.3"
 CONFIG_DIR = Path.home() / ".integrated_investigation_launcher"
 RECENT_FILE = CONFIG_DIR / "recent_team.json"
 

@@ -31,13 +31,13 @@ PALETTE = {
 class FormButton(tk.Button):
     border_width = 1
 
-    def __init__(self, master, **kwargs):
+    def __init__(self, master, *, subdued=False, padx=12, pady=7, **kwargs):
         super().__init__(
             master,
-            background=PALETTE['strong'],
-            foreground='#FFFFFF',
-            activebackground=PALETTE['strong_active'],
-            activeforeground='#FFFFFF',
+            background=PALETTE['rose'] if subdued else PALETTE['strong'],
+            foreground=PALETTE['primary'] if subdued else '#FFFFFF',
+            activebackground=PALETTE['mint_active'] if subdued else PALETTE['strong_active'],
+            activeforeground=PALETTE['primary'] if subdued else '#FFFFFF',
             disabledforeground=PALETTE['lavender'],
             highlightbackground=PALETTE['border'],
             highlightcolor=PALETTE['primary'],
@@ -45,8 +45,8 @@ class FormButton(tk.Button):
             relief='solid',
             borderwidth=self.border_width,
             font=('Malgun Gothic', 10, 'bold'),
-            padx=12,
-            pady=7,
+            padx=padx,
+            pady=pady,
             cursor='hand2',
             **kwargs,
         )
