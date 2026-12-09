@@ -68,3 +68,18 @@ class Team1LayoutTests(TestCase):
             self.assertTrue(person.cb_work.instate(['readonly']))
             person.cb_work.current(1)
             self.assertEqual(app.collect_state()['persons'][0]['work'], '없음')
+
+            add_supporter = visible['부양의무자 추가']
+            self.assertEqual(add_supporter.cget('background'), PALETTE['strong'])
+            self.assertIs(app.supporter_outer.pack_slaves()[-1], add_supporter)
+            self.assertEqual(add_supporter.pack_info()['anchor'], 'w')
+            first = app.supporter_rows[0]
+            delete = first.frame.grid_slaves(row=0, column=6)[0]
+            self.assertEqual(first.no_supporter_check.grid_info()['column'], 7)
+            self.assertGreaterEqual(first.no_supporter_check.winfo_rootx(),
+                                    delete.winfo_rootx() + delete.winfo_width())
+            add_supporter.invoke()
+            second = app.supporter_rows[1]
+            self.assertFalse(second.no_supporter_check.winfo_manager())
+            app.remove_supporter_row(first)
+            self.assertEqual(second.no_supporter_check.grid_info()['column'], 7)

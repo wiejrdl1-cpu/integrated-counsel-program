@@ -19,7 +19,7 @@ except Exception:
     msoffcrypto = None
 
 
-APP_TITLE = '통합조사 상담 프로그램 v1.0.3 - 1팀(국기초)'
+APP_TITLE = '통합조사 상담 프로그램 v1.0.4 - 1팀(국기초)'
 SERVICE_OPTIONS = ['생계급여', '의료급여', '주거급여', '교육급여', '청년주거급여 분리지급']
 EXISTING_BENEFIT_OPTIONS = ['생계급여', '의료급여', '주거급여', '교육급여']
 HOUSEHOLD_TYPES = ['단독가구', '부부가구', '부부+자녀가구', '한부모가구', '조손가구', '기타가구', '직접입력']
@@ -397,7 +397,7 @@ class SupporterRow:
         self.app = app
         self.frame = ttk.Frame(app.supporter_area)
         self.frame.pack(fill='x', pady=2)
-        self.frame.columnconfigure(7, weight=1)
+        self.frame.columnconfigure(8, weight=1)
         self.lbl_no = ttk.Label(self.frame, text=f'{idx}', width=3, anchor='center')
         self.lbl_no.grid(row=0, column=0, padx=(0, 4), pady=1)
         self.e_relation = ttk.Entry(self.frame, width=8)
@@ -414,6 +414,10 @@ class SupporterRow:
         self.lbl_ability.grid(row=0, column=4, padx=2, pady=1)
         FormButton(self.frame, text='부양능력 입력', command=self.open_ability_popup, subdued=True, padx=4, pady=4).grid(row=0, column=5, padx=2, pady=1)
         FormButton(self.frame, text='삭제', command=lambda: app.remove_supporter_row(self), subdued=True, padx=4, pady=4).grid(row=0, column=6, padx=2, pady=1)
+        self.no_supporter_check = ttk.Checkbutton(
+            self.frame, text='부양의무자 없음', variable=app.no_supporter_var,
+            command=app.toggle_no_supporter,
+        )
 
     def format_birth(self, event=None):
         digits = only_digits(self.e_birth.get())[:6]
@@ -650,11 +654,7 @@ class App:
 
         self.supporter_outer = ttk.LabelFrame(self.input_root, text='부양의무자', padding=(6, 2), style='Peach.TLabelframe')
         self.supporter_outer.pack(fill='x', padx=4, pady=(0, 2))
-        no_sup_frame = ttk.Frame(self.supporter_outer)
-        no_sup_frame.pack(side='right', padx=(8, 2))
         self.no_supporter_var = tk.BooleanVar(value=False)
-        ttk.Checkbutton(no_sup_frame, text='부양의무자 없음', variable=self.no_supporter_var, command=self.toggle_no_supporter).pack(anchor='w', padx=2)
-        FormButton(no_sup_frame, text='부양의무자 추가', command=self.add_supporter_row, subdued=True, padx=7, pady=2).pack(anchor='w', padx=2)
 
         header = ttk.Frame(self.supporter_outer)
         header.pack(fill='x')
@@ -666,6 +666,9 @@ class App:
             )
         self.supporter_area = ttk.Frame(self.supporter_outer)
         self.supporter_area.pack(fill='x')
+        FormButton(
+            self.supporter_outer, text='부양의무자 추가', command=self.add_supporter_row, padx=7, pady=2,
+        ).pack(anchor='w', padx=4, pady=(2, 0))
         self.add_supporter_row()
 
         self.house_frame = ttk.LabelFrame(self.input_root, text='주거 정보', padding=(6, 2), style='Mint.TLabelframe')
@@ -795,7 +798,7 @@ class App:
 
     def update_layout(self, canvas):
         self._layout_job = None
-        scale = max(0.8, min(1, canvas.winfo_width() / 800, canvas.winfo_height() / 800))
+        scale = max(0.8, min(1, canvas.winfo_width() / 800, canvas.winfo_height() / 850))
         size = round(10 * scale)
         if size != self.app_font_size:
             self.setup_fonts(size)
@@ -1035,6 +1038,8 @@ class App:
     def renumber_supporters(self):
         for i, r in enumerate(self.supporter_rows, start=1):
             r.lbl_no.config(text=f'{i}')
+            if i == 1:
+                r.no_supporter_check.grid(row=0, column=7, padx=(6, 2), sticky='w')
 
     def reload_person_files(self):
         cnt = 0

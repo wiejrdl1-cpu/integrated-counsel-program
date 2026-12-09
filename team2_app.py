@@ -82,14 +82,22 @@ class BenefitPopup(tk.Toplevel):
         self.title('수급자 책정 여부')
         self.resizable(False, False)
         self.result = None
+        white = PALETTE['surface']
+        self.configure(background=white)
+        style = ttk.Style(self)
+        for widget_style in ('Benefit.TLabel', 'Benefit.TFrame', 'Benefit.TCheckbutton'):
+            style.configure(widget_style, background=white)
+            style.map(widget_style, background=[('disabled', white), ('!disabled', white)])
         self.vars = {k: tk.BooleanVar(value=k in current) for k in ['생계', '의료', '주거', '교육']}
-        ttk.Label(self, text='책정된 보장을 선택하세요').pack(anchor='w', padx=14, pady=(14, 8))
+        ttk.Label(self, text='책정된 보장을 선택하세요', style='Benefit.TLabel').pack(anchor='w', padx=14, pady=(14, 8))
         for k, v in self.vars.items():
-            ttk.Checkbutton(self, text=k, variable=v).pack(anchor='w', padx=18, pady=2)
-        f = ttk.Frame(self)
+            ttk.Checkbutton(self, text=k, variable=v, style='Benefit.TCheckbutton').pack(anchor='w', padx=18, pady=2)
+        f = ttk.Frame(self, style='Benefit.TFrame')
         f.pack(fill='x', padx=12, pady=12)
-        FormButton(f, text='확인', command=self.ok).pack(side='left', padx=4)
-        FormButton(f, text='취소', command=self.cancel).pack(side='left', padx=4)
+        for label, action in (('확인', self.ok), ('취소', self.cancel)):
+            btn = FormButton(f, text=label, command=action, subdued=True)
+            btn.configure(background=white, activebackground=white, highlightbackground=white)
+            btn.pack(side='left', padx=4)
         self.transient(master)
         self.grab_set()
         self.lift()
@@ -147,15 +155,19 @@ class FileRow:
         self.path = ''
         self.display_name = f'가구원 {idx}'
         self.picked_callback = picked_callback
-        self.lbl_no = ttk.Label(self.frame, text=self.display_name, width=1)
+        file_label = tk.Frame(self.frame, highlightthickness=1, highlightbackground=PALETTE['border'],
+                              background=PALETTE['surface'])
+        file_label.grid(row=0, column=0, padx=(4, 3), pady=3, sticky='ew')
         self.frame.columnconfigure(0, weight=1)
-        self.lbl_no.grid(row=0, column=0, padx=4, sticky='ew')
+        file_label.columnconfigure(1, weight=1)
+        self.lbl_no = ttk.Label(file_label, text=self.display_name, width=10)
+        self.lbl_no.grid(row=0, column=0, padx=(5, 2), pady=3, sticky='ew')
         self.lbl_no.bind('<Configure>', lambda event: self.lbl_no.configure(wraplength=event.width))
-        FormButton(self.frame, text='엑셀 선택', command=self.pick, subdued=True, padx=7).grid(row=0, column=1, padx=4, pady=3)
-        self.lbl_path = ttk.Label(self.frame, text='선택된 파일 없음', width=1)
-        self.lbl_path.grid(row=1, column=0, columnspan=3, padx=4, pady=(0, 4), sticky='ew')
+        self.lbl_path = ttk.Label(file_label, text='선택된 파일 없음', width=1)
+        self.lbl_path.grid(row=0, column=1, padx=(2, 5), pady=3, sticky='ew')
         self.lbl_path.bind('<Configure>', lambda event: self.lbl_path.configure(wraplength=event.width))
-        FormButton(self.frame, text='삭제', command=lambda: remove_callback(self), subdued=True, padx=7).grid(row=0, column=2, padx=4, pady=3)
+        FormButton(self.frame, text='엑셀 선택', command=self.pick, padx=7).grid(row=0, column=1, padx=2, pady=3)
+        FormButton(self.frame, text='삭제', command=lambda: remove_callback(self), subdued=True, padx=7).grid(row=0, column=2, padx=2, pady=3)
 
     def pick(self):
         path = filedialog.askopenfilename(filetypes=[('Excel files', '*.xlsx *.xls')])
@@ -335,7 +347,7 @@ class App:
     def __init__(self, root):
         self.root = root
         self.return_to_launcher = False
-        self.root.title('통합조사 상담 프로그램 v1.0.3 - 2팀(차상위, 기초연금 등)')
+        self.root.title('통합조사 상담 프로그램 v1.0.4 - 2팀(차상위, 기초연금 등)')
         window_width = min(1720, root.winfo_screenwidth() - 60)
         window_height = min(940, root.winfo_screenheight() - 90)
         root.geometry(f'{window_width}x{window_height}')
@@ -365,11 +377,41 @@ class App:
         self.columns = ttk.Frame(root, padding=8, style='Window.TFrame')
         self.columns.pack(fill='both', expand=True)
         self.columns.rowconfigure(0, weight=1)
-        self.columns.columnconfigure(0, weight=6, uniform='counsel')
         self.columns.columnconfigure(1, weight=7, uniform='counsel')
 
-        left_container = ttk.Frame(self.columns, width=1, height=1, style='Window.TFrame')
-        left_container.grid(row=0, column=0, sticky='nsew', padx=(0, 6))
+        left_container = ttk.Frame(self.columns, width=480, height=1, style='Window.TFrame')
+        left_container.grid(row=0, column=0, sticky='nsew', padx=(0, 8))
+        divider = ttk.Frame(self.columns, cursor='sb_h_double_arrow', style='PaneDivider.TFrame', takefocus=True)
+        divider_style = ttk.Style(root)
+        divider_style.configure('PaneDivider.TFrame', background=PALETTE['border'])
+        divider_style.map('PaneDivider.TFrame', background=[('focus', PALETTE['primary'])])
+        self._input_width_ratio = 0.45
+
+        def resize_columns(event=None):
+            available = max(1, self.columns.winfo_width() - 16)
+            right_minimum = 470 if self.basic_pension_excel_enabled() else 220
+            maximum = max(1, available - 8 - right_minimum)
+            minimum = min(455, maximum)
+            left_width = max(minimum, min(maximum, round(available * self._input_width_ratio)))
+            left_container.configure(width=left_width)
+            divider.place(x=8 + left_width, y=8, width=8, height=max(1, self.columns.winfo_height() - 16))
+            divider.lift()
+
+        def move_divider(width):
+            available = max(1, self.columns.winfo_width() - 16)
+            self._input_width_ratio = width / available
+            resize_columns()
+            self._input_width_ratio = int(left_container.cget('width')) / available
+
+        def drag_divider(event):
+            move_divider(event.x_root - self.columns.winfo_rootx() - 12)
+
+        divider.bind('<Button-1>', lambda event: divider.focus_set())
+        divider.bind('<B1-Motion>', drag_divider)
+        divider.bind('<Left>', lambda event: move_divider(left_container.winfo_width() - 16))
+        divider.bind('<Right>', lambda event: move_divider(left_container.winfo_width() + 16))
+        self.columns.bind('<Configure>', resize_columns)
+        self._resize_input_columns = resize_columns
         left_container.grid_propagate(False)
         left_container.columnconfigure(0, weight=1)
         left_container.rowconfigure(0, weight=1)
@@ -423,23 +465,35 @@ class App:
         top.columnconfigure(3, weight=1, uniform='entry')
         ttk.Label(top, text='구 선택').grid(row=0, column=0, sticky='w', padx=4, pady=4)
         self.gu_var = tk.StringVar(value=self.load_saved_gu())
-        self.cb_gu = ttk.Combobox(top, state='readonly', width=1, values=['분당구', '중원구', '수정구'], textvariable=self.gu_var)
-        self.cb_gu.grid(row=0, column=1, sticky='ew', padx=4, pady=4)
+        self.cb_gu = ttk.Combobox(top, state='readonly', width=10, values=['분당구', '중원구', '수정구'], textvariable=self.gu_var)
+        self.cb_gu.grid(row=0, column=1, sticky='w', padx=4, pady=4)
         self.cb_gu.bind('<<ComboboxSelected>>', self.save_selected_gu)
 
         ttk.Label(top, text='신청일자').grid(row=1, column=0, sticky='w', padx=4, pady=4)
-        self.e_date = ttk.Entry(top, width=1, style='Normal.TEntry')
-        self.e_date.grid(row=1, column=1, sticky='ew', padx=4, pady=4)
+        self.e_date = ttk.Entry(top, width=12, style='Normal.TEntry')
+        self.e_date.grid(row=1, column=1, sticky='w', padx=4, pady=4)
         self.e_date.bind('<FocusOut>', self.validate_date)
 
         ttk.Label(top, text='보장구분').grid(row=0, column=2, sticky='w', padx=4, pady=4)
         self.multi_var = tk.BooleanVar(value=False)
         self.service_var = tk.StringVar()
-        self.cb_service = ttk.Combobox(top, state='readonly', width=1, values=SERVICE_OPTIONS, textvariable=self.service_var)
-        self.cb_service.grid(row=0, column=3, sticky='ew', padx=4, pady=4)
+        self.cb_service = ttk.Combobox(top, state='readonly', width=16, values=SERVICE_OPTIONS, textvariable=self.service_var)
+        self.cb_service.grid(row=0, column=3, sticky='w', padx=4, pady=4)
         self.cb_service.bind('<<ComboboxSelected>>', self.on_service_change)
         self.service_var.trace_add('write', lambda *args: self.root.after(10, self.on_service_change))
-        self.lb_service = tk.Listbox(top, selectmode='multiple', exportselection=False, height=5, width=1)
+        self.service_list_frame = ttk.Frame(top)
+        self.lb_service = tk.Listbox(self.service_list_frame, selectmode='multiple', exportselection=False, height=5, width=1)
+        service_scroll = ttk.Scrollbar(self.service_list_frame, orient='vertical', command=self.lb_service.yview)
+        self.lb_service.configure(yscrollcommand=service_scroll.set)
+        service_scroll.pack(side='right', fill='y')
+        self.lb_service.pack(side='left', fill='both', expand=True)
+
+        def scroll_service_list(event):
+            self.lb_service.yview_scroll(-1 if event.delta > 0 else 1, 'units')
+            return 'break'
+
+        self.lb_service.bind('<MouseWheel>', scroll_service_list)
+        service_scroll.bind('<MouseWheel>', scroll_service_list)
         for item in SERVICE_OPTIONS:
             self.lb_service.insert('end', item)
 
@@ -450,17 +504,17 @@ class App:
         self.lb_service.bind('<ButtonRelease-1>', self.finish_service_click)
         self.lb_service.bind('<KeyRelease>', self.schedule_service_refresh)
         opt = ttk.Frame(top)
-        opt.grid(row=4, column=0, columnspan=4, sticky='w', padx=4)
+        opt.grid(row=1, column=2, columnspan=2, sticky='w', padx=4)
         ttk.Checkbutton(opt, text='여러보장 선택', variable=self.multi_var, command=self.toggle_multi).pack(side='left', padx=(0, 10))
         self.beneficiary_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(opt, text='수급자 책정 여부', variable=self.beneficiary_var, command=self.on_beneficiary).pack(side='left')
 
         ttk.Label(top, text='가구유형').grid(row=3, column=0, sticky='w', padx=4, pady=4)
-        self.cb_house = ttk.Combobox(top, state='disabled', width=1)
-        self.cb_house.grid(row=3, column=1, columnspan=2, sticky='ew', padx=4, pady=4)
+        self.cb_house = ttk.Combobox(top, state='disabled', width=19)
+        self.cb_house.grid(row=3, column=1, columnspan=2, sticky='w', padx=4, pady=4)
         self.cb_house.bind('<<ComboboxSelected>>', self.on_house_change)
-        self.e_house_direct = ttk.Entry(top, width=1, state='disabled')
-        self.e_house_direct.grid(row=3, column=3, sticky='ew', padx=4, pady=4)
+        self.e_house_direct = ttk.Entry(top, width=13, state='disabled')
+        self.e_house_direct.grid(row=3, column=3, sticky='w', padx=4, pady=4)
         # 부양의무자 입력 영역: 주거유형 위쪽에 별도 줄로 표시합니다.
         self.supporter_outer = ttk.LabelFrame(self.input_root, text='부양의무자', padding=8, style='Peach.TLabelframe')
         self.supporter_wrap = ttk.Frame(self.supporter_outer)
@@ -504,25 +558,25 @@ class App:
         # 장애인연금/차상위장애인 선택 시 표시되는 장애심사 정보 입력 영역입니다.
         self.disability_outer = ttk.LabelFrame(self.input_root, text='장애심사 정보', padding=8, style='Lavender.TLabelframe')
         self.disability_outer.columnconfigure(1, weight=1)
-        self.e_disability_review_no = ttk.Entry(self.disability_outer, width=1)
-        self.e_disability_decision_date = ttk.Entry(self.disability_outer, width=1)
-        self.e_disability_type = ttk.Entry(self.disability_outer, width=1)
+        self.e_disability_review_no = ttk.Entry(self.disability_outer, width=18)
+        self.e_disability_decision_date = ttk.Entry(self.disability_outer, width=12)
+        self.e_disability_type = ttk.Entry(self.disability_outer, width=22)
         for row, (label, entry) in enumerate((
             ('공단심사번호', self.e_disability_review_no),
             ('장애정도 결정일', self.e_disability_decision_date),
             ('장애정도 및 유형', self.e_disability_type),
         )):
             ttk.Label(self.disability_outer, text=label).grid(row=row, column=0, sticky='w', padx=4, pady=2)
-            entry.grid(row=row, column=1, sticky='ew', padx=4, pady=2)
+            entry.grid(row=row, column=1, sticky='w', padx=4, pady=2)
 
         ttk.Label(top, text='주거유형').grid(row=2, column=0, sticky='w', padx=4, pady=4)
-        self.cb_home = ttk.Combobox(top, state='readonly', width=1, values=HOME_OPTIONS)
-        self.cb_home.grid(row=2, column=1, sticky='ew', padx=4, pady=4)
+        self.cb_home = ttk.Combobox(top, state='readonly', width=15, values=HOME_OPTIONS)
+        self.cb_home.grid(row=2, column=1, sticky='w', padx=4, pady=4)
         self.cb_home.bind('<<ComboboxSelected>>', self.on_home_change)
 
         ttk.Label(top, text='소득인정액').grid(row=2, column=2, sticky='w', padx=4, pady=4)
-        self.e_income = ttk.Entry(top, width=1)
-        self.e_income.grid(row=2, column=3, sticky='ew', padx=4, pady=4)
+        self.e_income = ttk.Entry(top, width=13)
+        self.e_income.grid(row=2, column=3, sticky='w', padx=4, pady=4)
         self.e_income.bind('<FocusOut>', self.format_entry_money)
         self.e_income.bind('<Button-1>', self.open_multi_income_popup)
         self.ref_var = tk.BooleanVar(value=False)
@@ -532,17 +586,16 @@ class App:
 
         self.hf = ttk.LabelFrame(self.input_root, text='주거 정보', padding=12, style='Mint.TLabelframe')
         self.hf.pack(fill='x', padx=8, pady=(0, 8))
-        self.hf.columnconfigure(1, weight=1)
-        self.hf.columnconfigure(3, weight=1)
+        self.hf.columnconfigure(4, weight=1)
         ttk.Label(self.hf, text='주거유형 직접입력').grid(row=0, column=0, padx=4, pady=4)
-        self.e_home_direct = ttk.Entry(self.hf, width=1, state='disabled')
-        self.e_home_direct.grid(row=0, column=1, columnspan=3, padx=4, pady=4, sticky='ew')
+        self.e_home_direct = ttk.Entry(self.hf, width=22, state='disabled')
+        self.e_home_direct.grid(row=0, column=1, columnspan=3, padx=4, pady=4, sticky='w')
         ttk.Label(self.hf, text='보증금(선택사항)').grid(row=1, column=0, padx=4, pady=4)
-        self.e_deposit = ttk.Entry(self.hf, width=1, state='disabled')
+        self.e_deposit = ttk.Entry(self.hf, width=12, state='disabled')
         self.e_deposit.grid(row=1, column=1, sticky='ew', padx=4, pady=4)
         self.e_deposit.bind('<FocusOut>', self.format_entry_money)
         ttk.Label(self.hf, text='임대료(선택사항)').grid(row=1, column=2, padx=4, pady=4)
-        self.e_rent = ttk.Entry(self.hf, width=1, state='disabled')
+        self.e_rent = ttk.Entry(self.hf, width=12, state='disabled')
         self.e_rent.grid(row=1, column=3, sticky='ew', padx=4, pady=4)
         self.e_rent.bind('<FocusOut>', self.format_entry_money)
 
@@ -550,9 +603,8 @@ class App:
         fw.pack(fill='x', padx=12, pady=(0, 8))
         pwf = ttk.Frame(fw)
         pwf.pack(fill='x', pady=(0, 6))
-        pwf.columnconfigure(1, weight=1)
         ttk.Label(pwf, text='엑셀 비밀번호').grid(row=0, column=0, sticky='w', padx=4)
-        self.e_file_password = ttk.Entry(pwf, width=1, show='*')
+        self.e_file_password = ttk.Entry(pwf, width=13, show='*')
         self.e_file_password.grid(row=0, column=1, sticky='ew', padx=4)
         saved_pwd = self.load_saved_password()
         if saved_pwd:
@@ -563,14 +615,13 @@ class App:
         self.file_area.pack(fill='x')
         fb = ttk.Frame(fw)
         fb.pack(fill='x', pady=(8, 0))
-        FormButton(fb, text='가구원 추가', command=self.add_file_row, subdued=True, padx=7).pack(side='left', padx=4)
-        FormButton(fb, text='첨부 파일 반영하기', command=self.load_all_excels, subdued=True, padx=7).pack(side='left', padx=4)
+        FormButton(fb, text='가구원 추가', command=self.add_file_row, padx=7).pack(side='left', padx=4)
+        FormButton(fb, text='첨부 파일 반영하기', command=self.load_all_excels, padx=7).pack(side='left', padx=4)
 
         asset_df = ttk.LabelFrame(self.input_root, text='금융재산 조회기준일', padding=10, style='Card.TLabelframe')
         asset_df.pack(fill='x', padx=8, pady=(0, 8))
-        asset_df.columnconfigure(1, weight=1)
         ttk.Label(asset_df, text='조회기준일(선택)').grid(row=0, column=0, sticky='w', padx=4)
-        self.e_asset_date = ttk.Entry(asset_df, width=1)
+        self.e_asset_date = ttk.Entry(asset_df, width=12)
         self.e_asset_date.grid(row=0, column=1, sticky='ew', padx=4)
         saved_asset_date = self.load_saved_asset_date()
         if saved_asset_date:
@@ -706,15 +757,16 @@ class App:
         self.root.bind('<Control-r>', lambda e: self.confirm_reset())
         self.root.bind('<Control-z>', lambda e: self.undo_reset())
         self.root.bind('<F1>', lambda e: self.show_shortcut_guide())
-        for w in [self.e_date, self.cb_service, self.cb_house, self.e_house_direct, self.cb_home,
-                  self.e_income, self.e_deposit, self.e_rent,
-                  self.e_asset_date, self.e_disability_review_no, self.e_disability_decision_date,
-                  self.e_disability_type]:
-            try:
-                w.bind('<KeyRelease>', lambda e: self.schedule_live_preview(), add='+')
-                w.bind('<<ComboboxSelected>>', lambda e: self.schedule_live_preview(), add='+')
-            except Exception:
-                pass
+        self._preview_entry_vars = []
+        for entry in (self.e_date, self.e_house_direct, self.e_income, self.e_deposit, self.e_rent,
+                      self.e_asset_date, self.e_disability_review_no, self.e_disability_decision_date,
+                      self.e_disability_type):
+            value = tk.StringVar(master=self.root, value=entry.get())
+            entry.configure(textvariable=value)
+            value.trace_add('write', lambda *_: self.schedule_live_preview())
+            self._preview_entry_vars.append(value)
+        for combo in (self.cb_service, self.cb_house, self.cb_home):
+            combo.bind('<<ComboboxSelected>>', lambda e: self.schedule_live_preview(), add='+')
         for v in [self.ref_var, self.beneficiary_var, self.youth_not_working_var,
                   self.tabeop_general_var, self.tabeop_vulnerable_var]:
             try:
@@ -1105,7 +1157,7 @@ class App:
             # 단일 선택값이 있으면 여러보장 목록에도 반영
             single = self.cb_service.get().strip()
             self.cb_service.grid_remove()
-            self.lb_service.grid(row=0, column=3, sticky='ew', padx=4, pady=4)
+            self.service_list_frame.grid(row=0, column=3, sticky='ew', padx=4, pady=4)
             if single:
                 target = self.normalize_service(single)
                 for i in range(self.lb_service.size()):
@@ -1114,7 +1166,7 @@ class App:
                         break
         else:
             selected = self.get_selected_services()
-            self.lb_service.grid_remove()
+            self.service_list_frame.grid_remove()
             self.cb_service.grid()
             if selected:
                 for x in SERVICE_OPTIONS:
@@ -1362,6 +1414,7 @@ class App:
             self.excel_column.grid_remove()
             self.columns.columnconfigure(2, weight=0, uniform='')
             self.columns.columnconfigure(1, weight=7, uniform='counsel')
+        self._resize_input_columns()
 
     def has_input_content(self):
         try:
@@ -1406,7 +1459,8 @@ class App:
             else:
                 if self.youth_work_outer.winfo_ismapped():
                     self.youth_work_outer.pack_forget()
-                self.youth_not_working_var.set(False)
+                if self.youth_not_working_var.get():
+                    self.youth_not_working_var.set(False)
         except Exception:
             pass
 
@@ -1417,9 +1471,9 @@ class App:
             else:
                 if self.disability_outer.winfo_ismapped():
                     self.disability_outer.pack_forget()
-                self.e_disability_review_no.delete(0, 'end')
-                self.e_disability_decision_date.delete(0, 'end')
-                self.e_disability_type.delete(0, 'end')
+                for entry in (self.e_disability_review_no, self.e_disability_decision_date, self.e_disability_type):
+                    if entry.get():
+                        entry.delete(0, 'end')
         except Exception:
             pass
 
@@ -1742,6 +1796,7 @@ class App:
         """엑셀을 선택하는 즉시 성명과 생년월일을 가구원 표시란에 보여줍니다."""
         if not row.path:
             return
+        self.invalidate_reflected_files()
         try:
             df = self.parse_single_excel(row.path, self.e_file_password.get().strip())
             names = [x for x in df['성명'].dropna().unique().tolist() if self.clean(x)] if '성명' in df.columns else []
@@ -1770,6 +1825,15 @@ class App:
         row.frame.destroy()
         self.file_rows.remove(row)
         self.refresh_row_names()
+        if row.path:
+            self.invalidate_reflected_files()
+
+    def invalidate_reflected_files(self):
+        self.current_df = None
+        self._last_preview_text = ''
+        self.txt.delete('1.0', 'end')
+        self.update_applicant_preview()
+        self.update_char_count()
 
     def refresh_row_names(self):
         for i, r in enumerate(self.file_rows, start=1):
@@ -1871,11 +1935,12 @@ class App:
 
         return reflected
 
-    def load_all_excels(self):
+    def load_all_excels(self, *, announce=True):
         rows = [r for r in self.file_rows if r.path]
         if not rows:
             messagebox.showwarning('안내', '먼저 엑셀 파일을 선택하세요.')
-            return
+            return False
+        self.invalidate_reflected_files()
         frames = []
         try:
             for r in rows:
@@ -1895,15 +1960,19 @@ class App:
                 elif len(labels) > 1:
                     r.set_display_name(', '.join(labels[:2]) + (' 외' if len(labels) > 2 else ''))
             self.current_df = pd.concat(frames, ignore_index=True) if frames else None
-            self.txt.delete('1.0', 'end')
             if self.current_df is None or self.current_df.empty:
                 messagebox.showwarning('안내', '엑셀은 읽었지만 불러올 행이 없습니다. 반영여부, 성명, 금액 칸을 확인하세요.')
-            else:
+                return False
+            self.update_applicant_preview()
+            if announce:
+                self.schedule_live_preview()
                 messagebox.showinfo('완료', f'{len(rows)}개 파일, {len(self.current_df)}개 행을 반영했습니다.')
+            return True
         except WrongPasswordError:
             messagebox.showerror('오류', '비밀번호가 틀렸습니다')
         except Exception as e:
             messagebox.showerror('오류', f'엑셀 읽기 실패\n{e}')
+        return False
 
     def amount_int(self, row):
         for col in ['반영금액', '최신금액']:
@@ -2488,8 +2557,8 @@ class App:
             return
 
         if self.current_df is None:
-            messagebox.showwarning('안내', '먼저 첨부 파일 반영하기를 실행하세요.')
-            return
+            if not self.load_all_excels(announce=False):
+                return
         if self.current_df.empty:
             messagebox.showwarning('안내', '첨부 파일은 반영됐지만 불러온 행이 없습니다. 엑셀의 반영여부, 성명, 금액 칸을 확인하세요.')
             return
@@ -2842,6 +2911,9 @@ class App:
 
 
     def copy_clipboard(self):
+        if self._live_preview_job is not None and self.current_df is not None:
+            self.root.after_cancel(self._live_preview_job)
+            self.live_preview()
         text = self.txt.get('1.0', 'end').strip()
         if not text:
             messagebox.showwarning('안내', '먼저 상담내역 생성을 눌러주세요.')
@@ -2893,7 +2965,7 @@ class App:
         try:
             self.multi_var.set(False)
             self.lb_service.selection_clear(0, 'end')
-            self.lb_service.grid_remove()
+            self.service_list_frame.grid_remove()
             self.cb_service.grid()
             self.cb_service.set('')
         except Exception:
@@ -3021,12 +3093,12 @@ class App:
         self.e_date.delete(0,'end'); self.e_date.insert(0, s['date'])
         self.multi_var.set(s['multi'])
         if s['multi']:
-            self.cb_service.grid_remove(); self.lb_service.grid(row=0, column=3, sticky='ew', padx=4, pady=4)
+            self.cb_service.grid_remove(); self.service_list_frame.grid(row=0, column=3, sticky='ew', padx=4, pady=4)
             self.lb_service.selection_clear(0,'end')
             for i in s.get('multi_sel', []):
                 self.lb_service.selection_set(i)
         else:
-            self.lb_service.grid_remove(); self.cb_service.grid(); self.cb_service.set(s['single_service'])
+            self.service_list_frame.grid_remove(); self.cb_service.grid(); self.cb_service.set(s['single_service'])
             self.lb_service.selection_clear(0,'end')
         self.on_service_change()
         try:
